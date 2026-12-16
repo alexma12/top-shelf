@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Top Shelf</title>
+<meta name="claude:search" content="Top Shelf is an NHL player guessing game built on current league rosters, with five modes: unlimited classic, a daily puzzle with a shareable result grid, a three-minute rush, naming a team's top six scorers, and naming a player who was teammates with two others. Classic guesses show whether team, conference, division, position, height, age, jersey number and country match, with picture clues that are a silhouette or a face or jersey crop that widens each wrong guess. Filters narrow answers by pool, conference, division, team, position, age and birth country. Clean, modern card layout in the style of Wordle-like sports guessing games.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#eef1f5,#0d1117);--card:light-dark(#fff,#161b24);--ink:light-dark(#0f1720,#eef2f7);--mute:light-dark(#64707e,#8d99a8);
+--line:light-dark(#e2e7ee,#252d3a);--acc:#2563eb;--hit:#16a34a;--near:#f2a90c;--bad:#dc2626;--miss:light-dark(#e6eaf0,#232b38);--sh:light-dark(0 1px 2px #0f17200d,0 1px 2px #0006)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+.wrap{max-width:1120px;margin:auto;padding:0 16px}
+nav{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
+nav .wrap{display:flex;align-items:center;gap:12px 16px;min-height:64px;flex-wrap:wrap;padding-block:8px}
+.brand{display:flex;align-items:center;gap:10px;font:800 24px/1 Outfit,sans-serif}
+.brand svg{width:30px;height:30px}
+.tabs{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none}
+.tabs a{flex:none;color:var(--mute);text-decoration:none;font-weight:600;font-size:15px;padding:9px 14px;border-radius:10px}
+.tabs a:hover{color:var(--ink)}
+.tabs a[aria-current=page]{background:var(--bg);color:var(--ink)}
+.tabs a:focus-visible{outline:3px solid var(--acc)}
+#fB{display:flex;align-items:center;gap:8px;background:var(--bg);border-color:transparent}
+#fB svg{width:18px}#fB b{font-weight:600;color:var(--acc)}
+#fB[aria-expanded=true]{border-color:var(--acc)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;box-shadow:var(--sh)}
+.filt{margin-top:20px;padding:20px;display:grid;gap:18px}
+#fgs{display:grid;gap:16px}
+.fg h3{margin:0 0 8px;font:600 15px/1.2 Inter,sans-serif;color:var(--mute)}
+.fg h3 small{font-weight:500}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opts button{min-height:40px;border-radius:999px;padding:0 14px;font-weight:600;font-size:14px;background:var(--bg);border-color:transparent;color:var(--ink);display:flex;align-items:center;gap:6px}
+.opts button[aria-pressed=true]{background:var(--acc);color:#fff}
+.opts button img{width:24px;height:24px}
+.opts button[aria-pressed=true] img{background:#fff;border-radius:50%;padding:1px}
+.teams{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px}
+.teams button{border-radius:12px;justify-content:flex-start}
+.ff{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border-top:1px solid var(--line);padding-top:16px}
+.ff span{font-weight:600}.ff span.zero{color:var(--bad)}
+.ff div{display:flex;gap:8px}
+.hero{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:20px;padding-top:24px}
+.mys{padding:18px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.frame{position:relative;width:100%;max-width:224px;aspect-ratio:1;border-radius:18px;background:radial-gradient(circle at 50% 35%,light-dark(#dfe8f6,#5d7499),light-dark(#c8d5e8,#33415a));overflow:hidden}
+.frame canvas{position:absolute;inset:0;width:100%;height:100%}
+.q{position:absolute;inset:0;display:grid;place-items:center;font:800 96px Outfit,sans-serif;color:light-dark(#fff,#2b3647)}
+.mys h2{margin:0;font:600 22px/1.15 Outfit,sans-serif}
+.mys p{margin:0;color:var(--mute);font-size:14px}
+@media(max-width:760px){.hero{grid-template-columns:1fr}.hero .mys{display:grid;grid-template-columns:120px minmax(0,1fr);text-align:left;align-items:center;gap:4px 16px}.hero .mys .frame{grid-row:span 2;border-radius:14px}.hero .q{font-size:56px}.mys h2{align-self:end}.mys p{align-self:start}}
+.play{padding:20px;display:flex;flex-direction:column;gap:14px}
+.play h1,.solo h1{margin:0;font:800 clamp(32px,5vw,46px)/1.05 Outfit,sans-serif}
+.sub{margin:-6px 0 0;color:var(--mute)}
+.statl{font-size:14px;color:var(--mute)}.statl b{color:var(--ink)}
+.search{position:relative}
+input,select{width:100%;font:16px Inter,sans-serif;padding:14px 16px 14px 44px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink)}
+select{padding-left:14px;width:auto;min-height:46px}
+input:focus,select:focus{outline:none;border-color:var(--acc);background:var(--card);box-shadow:0 0 0 4px #2563eb26}
+.search svg{position:absolute;left:15px;top:50%;translate:0 -50%;width:18px;color:var(--mute)}
+.sug{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 6px);margin:0;padding:6px;list-style:none;background:var(--card);border:1px solid var(--line);border-radius:14px;max-height:340px;overflow:auto;box-shadow:0 18px 40px #0f172033}
+.sug:empty{display:none}
+.sug li{padding:11px 12px;border-radius:10px;cursor:pointer}
+.sug li small{color:var(--mute)}
+.sug li[aria-selected=true],.sug li:hover{background:var(--bg)}
+.av{flex:none;width:44px;height:44px;border-radius:50%;background-color:var(--miss);background-repeat:no-repeat}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+button.p{background:var(--acc);border-color:var(--acc);color:#fff}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.clue{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:14px;color:var(--mute)}
+.clue span{margin-right:4px;font-weight:600}
+.clue button{min-height:36px;padding:0 12px;border-radius:999px;font-size:14px;background:var(--bg);border-color:transparent}
+.clue button[aria-pressed=true]{background:var(--ink);color:var(--card)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}.chips:empty{display:none}
+.chips span{background:light-dark(#eaf0ff,#1b2540);color:light-dark(#1e40af,#a9c1ff);font-size:14px;font-weight:600;padding:6px 12px;border-radius:999px}
+.chips.x span{background:light-dark(#fdecec,#3a1c1f);color:light-dark(#991b1b,#fca5a5)}
+.prog{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--mute)}
+.pips{display:flex;gap:4px;flex:1}.pips i{flex:1;max-width:40px;height:6px;border-radius:3px;background:var(--miss)}.pips i.u{background:var(--acc)}
+.rush{display:flex;gap:12px}
+.rush div{flex:1;background:var(--bg);border-radius:14px;padding:10px 14px}
+.rush b{display:block;font:800 34px/1 Outfit,sans-serif;font-variant-numeric:tabular-nums}.rush span{font-size:13px;color:var(--mute)}
+.rush .low b{color:var(--bad)}
+.heads,.row{display:grid;grid-template-columns:minmax(0,2fr) repeat(8,minmax(0,1fr));gap:6px;align-items:stretch}
+.heads{padding:22px 12px 8px;font-size:13px;font-weight:600;color:var(--mute);text-align:center}
+.heads span:first-child{text-align:left}
+#rows{display:flex;flex-direction:column;gap:8px;padding-bottom:16px}
+.row{padding:8px;border-radius:16px;background:var(--card);border:1px solid var(--line)}
+.who{display:flex;align-items:center;gap:10px;font-weight:600;line-height:1.2}
+.t{border-radius:10px;background:var(--miss);min-height:54px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-weight:700;font-size:15px;line-height:1.1;padding:4px;animation:pop .4s both}
+.t small{font-size:13px;font-weight:600}
+.t img{width:30px;height:30px}
+.t.hit{background:var(--hit);color:#fff}.t.near{background:var(--near);color:#231700}
+.t.hit img,.t.near img{background:#fff;border-radius:50%;padding:2px}
+.ghost{min-height:72px;border:1.5px dashed var(--line);border-radius:16px}
+@keyframes pop{from{transform:scale(.6);opacity:0}}
+@media(prefers-reduced-motion:reduce){.t,.slot{animation:none}}
+@media(max-width:760px){
+ .heads{display:none}
+ .row{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .who{grid-column:1/-1}
+ .t::before{content:attr(data-l);font-size:13px;font-weight:500;opacity:.75;margin-bottom:2px}
+ .ghost{min-height:56px}
+}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:14px;color:var(--mute);padding:4px 0 8px}
+.legend span{display:flex;align-items:center;gap:6px}.legend i{width:14px;height:14px;border-radius:4px}
+.end{margin-top:20px;padding:20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;border-color:var(--hit);border-width:2px}
+.end.lost{border-color:var(--bad)}
+.end h2{margin:0;font:800 28px/1.1 Outfit,sans-serif}.end p{margin:4px 0 0;color:var(--mute)}
+.end .acts{flex:none}
+textarea{width:100%;font:15px/1.4 ui-monospace,monospace;border:1.5px solid var(--line);border-radius:12px;padding:10px;background:var(--bg);color:var(--ink);min-height:120px}
+.solo{padding:20px;margin-top:24px;display:flex;flex-direction:column;gap:14px}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.bar .search{flex:1 1 280px}
+.slots{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px}
+.slot{background:var(--bg);border-radius:16px;padding:12px;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.slot .frame{max-width:130px;border-radius:14px}
+.slot .q{font-size:48px}
+.slot b{font:600 17px/1.2 Outfit,sans-serif}
+.slot span{font-size:14px;color:var(--mute)}
+.slot.got{background:light-dark(#e7f6ec,#12301d);animation:pop .4s}
+.slot.got b{color:var(--hit)}
+.slot.gave b{color:var(--bad)}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:14px;align-items:center}
+.pc{background:var(--bg);border-radius:18px;padding:14px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.pc .frame{max-width:170px}
+.pc b{font:600 20px/1.15 Outfit,sans-serif}
+.pc span{display:flex;align-items:center;gap:6px;color:var(--mute);font-size:14px}.pc span img{width:22px;height:22px}
+.plus{font:800 40px Outfit,sans-serif;color:var(--mute)}
+@media(max-width:560px){.pair{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.plus{display:none}.pc b{font-size:17px}}
+.mr{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr);gap:6px;align-items:stretch}
+.mr>div{border-radius:12px;padding:10px 12px;background:var(--miss);font-weight:600;font-size:15px;line-height:1.25}
+.mr>div:first-child{background:none;border:1px solid var(--line);display:flex;align-items:center}
+.mr .ok{background:var(--hit);color:#fff}
+.mr small{display:block;font-weight:500;font-size:13px;opacity:.85}
+#mRows{display:flex;flex-direction:column;gap:8px}
+.mh{font-size:13px;font-weight:600;color:var(--mute)}
+.mh>div{background:none!important;padding:0 12px!important;border:0!important}
+#toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;background:var(--ink);color:var(--card);padding:12px 18px;border-radius:12px;font-weight:600;z-index:30;box-shadow:0 10px 30px #0004}
+#load{padding:40px 0;color:var(--mute)}
+footer{color:var(--mute);font-size:13px;padding:8px 16px 32px}
+</style>
+</head>
+<body>
+<nav><div class="wrap">
+ <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2563eb"/><path d="M8 22l8-12 8 12" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="24" r="2.5" fill="#fff"/></svg>Top Shelf</div>
+ <div class="tabs" role="navigation" aria-label="Game modes">
+  <a href="#classic">Classic</a><a href="#daily">Daily</a><a href="#rush">Rush</a><a href="#lineup">Lineup</a><a href="#teammates">Teammates</a>
+ </div>
+ <button id="fB" aria-expanded="false" aria-controls="fp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters <b id="fSum">Stars</b></button>
+</div></nav>
+<main class="wrap">
+ <section id="fp" class="card filt" hidden aria-label="Answer filters">
+  <div id="fgs"></div>
+  <div class="ff"><span id="fCount"></span><div><button id="fReset">Reset</button><button id="fGo" class="p">Play with these filters</button></div></div>
+ </section>
+
+ <div id="vGuess">
+  <div class="hero">
+   <section class="card mys">
+    <div class="frame"><canvas id="pic" width="448" height="448"></canvas><div class="q" id="qm">?</div></div>
+    <h2 id="who">Mystery player</h2>
+    <p id="whoP"></p>
+   </section>
+   <section class="card play">
+    <h1 id="gT">Who's the player?</h1>
+    <p class="sub" id="gS"></p>
+    <div class="rush" id="rBar" hidden><div id="rTw"><b id="rTime">3:00</b><span>Time left</span></div><div><b id="rScore">0</b><span>Players named</span></div><div><b id="rBest">0</b><span>Best</span></div></div>
+    <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" autocomplete="off" placeholder="Loading rosters…" disabled aria-label="Guess a player" role="combobox" aria-controls="sug" aria-expanded="false"><ul id="sug" class="sug" role="listbox"></ul></div>
+    <div class="clue" role="group" aria-label="Picture clue"><span>Picture clue</span><button data-c="sil">Silhouette</button><button data-c="face">Face zoom</button><button data-c="jersey">Jersey zoom</button></div>
+    <div class="acts"><button id="silB">Show silhouette</button><button id="hintB">Text hint</button><button id="giveB">Give up</button><button id="newB" class="p">New player</button></div>
+    <div class="chips" id="chips"></div>
+    <div class="prog"><span id="left">Shot 1 of 8</span><div class="pips" id="pips"></div></div>
+    <div class="statl" id="gStat"></div>
+   </section>
+  </div>
+  <section id="end" class="card end" hidden><div><h2 id="endT"></h2><p id="endP"></p></div><div class="acts"><button id="shareB" class="p">Copy result</button><button id="againB" class="p">Play again</button></div><textarea id="shareTxt" hidden readonly aria-label="Result to copy"></textarea></section>
+  <div class="heads" aria-hidden="true"><span>Player</span><span>Team</span><span>Conf</span><span>Division</span><span>Pos</span><span>Height</span><span>Age</span><span>Number</span><span>Country</span></div>
+  <div id="rows"><p id="load">Loading rosters…</p></div>
+  <div class="legend"><span><i style="background:var(--hit)"></i>Exact</span><span><i style="background:var(--near)"></i>Close: they used to play for that team, both forwards, height ±2 in, age ±2, number ±5</span><span><i style="background:var(--miss)"></i>Miss</span><span>↑ ↓ answer is higher or lower</span></div>
+ </div>
+
+ <section id="vLineup" class="card solo" hidden>
+  <h1>Name the top six</h1>
+  <p class="sub">Name a team's six leading scorers over the last two seasons, in as few guesses as you can. Each slot shows the player's position and number.</p>
+  <div class="bar"><select id="lTeam" aria-label="Team"></select><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="lq" autocomplete="off" placeholder="Search any NHL player" aria-label="Guess a top-six scorer" role="combobox" aria-controls="lsug" aria-expanded="false"><ul id="lsug" class="sug" role="listbox"></ul></div><button id="lGive">Give up</button><button id="lNew" class="p">Random team</button></div>
+  <div class="statl" id="lStat"></div>
+  <div class="slots" id="slots"></div>
+  <div class="chips x" id="lMiss"></div>
+ </section>
+
+ <section id="vMates" class="card solo" hidden>
+  <h1>Teammates</h1>
+  <p class="sub">Name a current NHL player who has been regular-season teammates with both of these players. Five guesses.</p>
+  <div class="pair" id="pair"></div>
+  <div class="bar"><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="mq" autocomplete="off" placeholder="Search any NHL player" aria-label="Guess a shared teammate" role="combobox" aria-controls="msug" aria-expanded="false"><ul id="msug" class="sug" role="listbox"></ul></div><button id="mGive">Give up</button><button id="mNew" class="p">New pair</button></div>
+  <div class="statl" id="mStat"></div>
+  <div id="mRows"></div>
+  <section id="mEnd" class="card end" hidden style="margin-top:0"><div><h2 id="mEndT"></h2><p id="mEndP"></p></div></section>
+ </section>
+</main>
+<div id="toast" role="status" hidden></div>
+<footer class="wrap">Rosters, careers, headshots and logos from the NHL's public stats data, snapshot of 16 December 2026. "Stars" is each team's top 7 scorers and top goalie over the last two seasons; "Top 100" is the league's top 90 scorers and 10 busiest goalies over the same span. The daily player comes from the Top 100. Fan project, not affiliated with the NHL.</footer>
+<script>
+{
+const $=id=>document.getElementById(id);
+const COLS=6,MAX=8;
+let T={},P=[],LOGO={},BYID={},KEY={},DUP=new Set();
+
+/* storage */
+const LS={get(k,d){try{const v=localStorage.getItem("topshelf-"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("topshelf-"+k,JSON.stringify(v))}catch(e){}}};
+const F0={pool:"star",conf:[],div:[],team:[],pos:[],age:[],ctry:[]};
+let F=Object.assign(structuredClone(F0),LS.get("filters",{})),D=null;
+let st=Object.assign({w:0,p:0,s:0,b:0},LS.get("stats",{}));
+let ds=Object.assign({p:0,w:0,s:0,b:0,last:""},LS.get("dstats",{}));
+let clue=LS.get("clue","sil");
+
+/* helpers */
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const norm=s=>s.normalize("NFD").replace(/[̀-ͯ]/g,"").toLowerCase();
+const now=new Date();
+const age=s=>{if(!s)return null;const[y,m,d]=s.split("-").map(Number);let a=now.getFullYear()-y;if(now.getMonth()+1<m||(now.getMonth()+1===m&&now.getDate()<d))a--;return a};
+const ft=h=>h?`${Math.floor(h/12)}'${h%12}"`:"?";
+const fwd=p=>p!=="D"&&p!=="G";
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+const today=()=>ymd(new Date());
+const label=p=>esc(p.n)+(DUP.has(p.k)?` <small>· born ${esc((p.b||"").slice(0,4))}</small>`:"");
+let tt=0;const toast=m=>{const t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,1800)};
+function sprite(p){
+ if(!p||p.s<0)return null;
+ const r=T[p.t].rows,c=p.s%COLS,rw=Math.floor(p.s/COLS);
+ return{url:`url(img/${p.t}.webp)`,size:`${COLS*100}% ${r*100}%`,pos:`${c/(COLS-1)*100}% ${r>1?rw/(r-1)*100:0}%`};
+}
+const avStyle=p=>{const s=sprite(p);return s?`background-image:${s.url};background-size:${s.size};background-position:${s.pos}`:""};
+const logo=t=>LOGO[t]?`<img alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(LOGO[t])}">`:"";
+
+/* pictures: drawn on canvas from the team sheet */
+const IMG={};
+const sheet=t=>{if(!IMG[t]){const i=new Image();i.src=`img/${t}.webp`;IMG[t]=i}return IMG[t]};
+const ZOOM=[.24,.3,.37,.45,.55,.68,.83,1];
+function drawPic(cv,p,how,lvl=0){
+ const ctx=cv.getContext("2d"),W=cv.width;ctx.clearRect(0,0,W,W);
+ const q=cv.parentNode.querySelector(".q");if(q)q.hidden=!(how==="blank"||!p||p.s<0);
+ if(!p||p.s<0||how==="blank")return;
+ const im=sheet(p.t);
+ if(!im.complete||!im.naturalWidth){im.addEventListener("load",()=>drawPic(cv,p,how,lvl),{once:true});return}
+ const C=im.naturalWidth/COLS,x0=(p.s%COLS)*C,y0=Math.floor(p.s/COLS)*C;
+ let sx=x0,sy=y0,sw=C;
+ if(how==="face"||how==="jersey"){
+  sw=C*ZOOM[Math.min(lvl,ZOOM.length-1)];
+  const cx=.5*C,cy=(how==="face"?.42:.88)*C;
+  sx=x0+Math.min(Math.max(cx-sw/2,0),C-sw);sy=y0+Math.min(Math.max(cy-sw/2,0),C-sw);
+ }
+ ctx.imageSmoothingQuality="high";
+ ctx.drawImage(im,sx,sy,sw,sw,0,0,W,W);
+ if(how==="sil"){ctx.globalCompositeOperation="source-in";ctx.fillStyle="#0f1720";ctx.fillRect(0,0,W,W);ctx.globalCompositeOperation="source-over"}
+}
+
+/* search box, names only */
+function search(inp,ul,pick){
+ let list=[],sel=-1;
+ const render=l=>{list=l;sel=l.length?0:-1;ul.innerHTML=l.map((p,i)=>`<li role="option" data-i="${i}" aria-selected="${i===sel}">${label(p)}</li>`).join("");inp.setAttribute("aria-expanded",l.length>0)};
+ const mark=()=>[...ul.children].forEach((li,i)=>{li.setAttribute("aria-selected",i===sel);if(i===sel)li.scrollIntoView({block:"nearest"})});
+ const choose=p=>{inp.value="";render([]);pick(p)};
+ inp.addEventListener("input",()=>{
+  const v=norm(inp.value.trim());if(!v)return render([]);
+  const m=P.filter(p=>p.k.startsWith(v)||p.k.split(/[ .'-]/).some(w=>w.startsWith(v)));
+  m.sort((a,b)=>b.top-a.top||b.star-a.star||a.n.localeCompare(b.n));render(m.slice(0,8));
+ });
+ inp.addEventListener("keydown",e=>{
+  if(e.key==="ArrowDown"&&list.length){sel=(sel+1)%list.length;mark();e.preventDefault()}
+  else if(e.key==="ArrowUp"&&list.length){sel=(sel-1+list.length)%list.length;mark();e.preventDefault()}
+  else if(e.key==="Enter"&&sel>=0){choose(list[sel]);e.preventDefault()}
+  else if(e.key==="Escape")render([]);
+ });
+ ul.addEventListener("mousedown",e=>{const li=e.target.closest("li");if(li){e.preventDefault();choose(list[+li.dataset.i])}});
+ inp.addEventListener("blur",()=>setTimeout(()=>render([]),120));
+}
+
+/* filters */
+const BIG=["CAN","USA","SWE","FIN","RUS","CZE"];
+const FG=[
+ ["pool","Answer pool",0,[["star","Stars","each team's top 7 scorers and starting goalie"],["top","Top 100","league's top 90 scorers and 10 busiest goalies"],["all","All players","every rostered player"]]],
+ ["conf","Conference",1,[["Eastern","East"],["Western","West"]]],
+ ["div","Division",1,[["Atlantic","Atlantic"],["Metropolitan","Metro"],["Central","Central"],["Pacific","Pacific"]]],
+ ["team","Team",1,null],
+ ["pos","Position",1,[["F","Forwards"],["D","Defense"],["G","Goalies"]]],
+ ["age","Age",1,[["Y","23 and under"],["P","24 to 32"],["V","33 and over"]]],
+ ["ctry","Born in",1,[["CAN","Canada"],["USA","USA"],["SWE","Sweden"],["FIN","Finland"],["RUS","Russia"],["CZE","Czechia"],["OTH","Elsewhere"]]]];
+const keyOf={conf:p=>T[p.t].conf,div:p=>T[p.t].div,team:p=>p.t,pos:p=>p.p==="D"||p.p==="G"?p.p:"F",
+ age:p=>{const a=age(p.b);return a==null?"P":a<=23?"Y":a>=33?"V":"P"},ctry:p=>BIG.includes(p.c)?p.c:"OTH"};
+const fits=(p,f=F)=>p.s>=0&&(f.pool==="all"||(f.pool==="star"?p.star:p.top))&&Object.keys(keyOf).every(k=>!f[k].length||f[k].includes(keyOf[k](p)));
+const poolName=f=>FG[0][3].find(o=>o[0]===f.pool)[1];
+function summary(){const n=Object.keys(keyOf).filter(k=>F[k].length).length;$("fSum").textContent=poolName(F)+(n?` + ${n} filter${n>1?"s":""}`:"")}
+function panel(){
+ $("fgs").innerHTML=FG.map(([k,lab,multi,opts])=>{
+  const o=opts||Object.values(T).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>[t.t,t.t]);
+  const on=v=>multi?D[k].includes(v):D[k]===v;
+  return `<div class="fg"><h3>${lab} <small>${multi?"· any if none picked":""}</small></h3><div class="opts${k==="team"?" teams":""}">`+
+   o.map(([v,l,tip])=>`<button data-g="${k}" data-v="${esc(v)}" aria-pressed="${on(v)}"${tip?` title="${esc(tip)}"`:""}>${k==="team"?logo(v):""}${esc(l)}</button>`).join("")+`</div></div>`}).join("");
+ fcount();
+}
+function fcount(){const n=P.filter(p=>fits(p,D)).length;$("fCount").textContent=n?`${n} player${n>1?"s":""} match`:"No players match. Loosen a filter.";$("fCount").className=n?"":"zero";$("fGo").disabled=!n}
+const openP=o=>{$("fp").hidden=!o;$("fB").setAttribute("aria-expanded",o);if(o){D=structuredClone(F);panel()}};
+
+/* classic, daily and rush share one guessing board */
+const G={mode:"classic",ans:null,guesses:[],over:true,hintN:0,silOn:false};
+const R={timer:0,end:0,score:0,on:false,best:LS.get("rushbest",0)};
+const num=(g,a,tol,fmt)=>{if(g==null||a==null)return["",fmt(g)];const cls=g===a?"hit":Math.abs(g-a)<=tol?"near":"";return[cls,fmt(g)+(g===a?"":g<a?" ↑":" ↓")]};
+function cells(g,a){
+ const X=T[g.t],A=T[a.t];
+ return[
+  ["Team",g.t===a.t?"hit":(a.pt||[]).includes(g.t)?"near":"",logo(g.t)+`<small>${esc(g.t)}</small>`],
+  ["Conf",X.conf===A.conf?"hit":"",esc(X.conf.slice(0,4))],
+  ["Division",X.div===A.div?"hit":"",esc(X.div==="Metropolitan"?"Metro":X.div)],
+  ["Pos",g.p===a.p?"hit":fwd(g.p)&&fwd(a.p)?"near":"",esc(g.p)],
+  ["Height",...num(g.h,a.h,2,ft)],
+  ["Age",...num(age(g.b),age(a.b),2,x=>x??"?")],
+  ["Number",...num(g.j,a.j,5,x=>x==null?"?":"#"+x)],
+  ["Country",g.c===a.c?"hit":"",esc(g.c)]];
+}
+function draw(){
+ let h=G.guesses.map(g=>`<div class="row"><div class="who"><span class="av" style="${avStyle(g)}"></span>${label(g)}</div>`+
+  cells(g,G.ans).map(([l,k,v],j)=>`<div class="t ${k}" data-l="${l}" style="animation-delay:${j*55}ms">${v}</div>`).join("")+`</div>`).join("");
+ for(let i=G.guesses.length;i<MAX;i++)h+=`<div class="ghost"></div>`;
+ $("rows").innerHTML=h;
+ $("pips").innerHTML=Array.from({length:MAX},(_,i)=>`<i class="${i<G.guesses.length?"u":""}"></i>`).join("");
+ $("left").textContent=G.over&&G.ans?`${G.guesses.length} of ${MAX} shots`:`Shot ${G.guesses.length+1} of ${MAX}`;
+}
+function pic(){
+ const done=G.over&&G.ans&&G.mode!=="rush";
+ const how=done?"full":clue==="sil"?(G.silOn?"sil":"blank"):clue;
+ drawPic($("pic"),G.ans,how,G.guesses.length);
+ for(const b of document.querySelectorAll(".clue button"))b.setAttribute("aria-pressed",b.dataset.c===clue);
+ $("silB").hidden=clue!=="sil";$("silB").disabled=G.over||G.silOn;
+ $("silB").textContent=G.silOn?"Silhouette shown":"Show silhouette";
+ if(done){$("who").textContent=G.ans.n;$("whoP").textContent=`${T[G.ans.t].name} · ${G.ans.p} · #${G.ans.j??"?"}`}
+ else{$("who").textContent="Mystery player";$("whoP").textContent=clue==="sil"?"Reveal the silhouette if you're stuck.":"The picture widens with every wrong guess."}
+}
+function statLine(){
+ const m=G.mode;
+ $("gStat").innerHTML=m==="classic"?`Wins <b>${st.w}</b> · Played <b>${st.p}</b> · Streak <b>${st.s}</b> · Best <b>${st.b}</b>`:
+  m==="daily"?`Daily wins <b>${ds.w}</b> of <b>${ds.p}</b> · Streak <b>${ds.s}</b> · Best <b>${ds.b}</b>`:"";
+ $("rBest").textContent=R.best;
+}
+function hint(){
+ const a=G.ans,A=T[a.t];
+ const L=[`${A.conf} Conference`,`${A.div} Division`,`Wears #${a.j??"?"}`,`Initials ${a.n.split(" ").map(w=>w[0]).join(".")}.`];
+ if(G.over||G.hintN>=L.length)return;
+ G.hintN++;$("chips").innerHTML=L.slice(0,G.hintN).map(x=>`<span>${esc(x)}</span>`).join("");
+ $("hintB").disabled=G.hintN>=L.length;
+}
+function lock(on){for(const b of["q","giveB","hintB"])$(b).disabled=on}
+function newGame(a){
+ G.ans=a;G.guesses=[];G.over=!a;G.hintN=0;G.silOn=false;
+ $("end").hidden=true;$("chips").innerHTML="";lock(!a);
+ $("q").placeholder=a?"Search any NHL player":"Press Start";
+ draw();pic();
+}
+function classicNew(){const pool=P.filter(p=>fits(p));let a;do a=rnd(pool);while(pool.length>1&&a===G.ans);newGame(a)}
+function guess(p){
+ if(G.over||!G.ans||G.guesses.includes(p))return;
+ G.guesses.push(p);draw();
+ if(G.mode==="rush"){
+  if(p===G.ans){R.score++;$("rScore").textContent=R.score;toast(`Scored: ${p.n}`);rushNext()}
+  else if(G.guesses.length>=MAX){toast(`Missed: it was ${G.ans.n}`);rushNext()}
+  else pic();
+  return;
+ }
+ if(p===G.ans)finish(true);else if(G.guesses.length>=MAX)finish(false);else pic();
+ if(G.mode==="daily")saveDaily();
+}
+function shareText(won){
+ const sq=G.guesses.map(g=>cells(g,G.ans).map(c=>c[1]==="hit"?"🟩":c[1]==="near"?"🟨":"⬛").join("")).join("\n");
+ return `Top Shelf daily #${dayNo()} ${won?G.guesses.length:"X"}/${MAX}\n${sq}`;
+}
+function finish(won,restored){
+ G.over=true;lock(true);draw();pic();
+ if(G.mode==="classic"){st.p++;if(won){st.w++;st.s++;st.b=Math.max(st.b,st.s)}else st.s=0;LS.set("stats",st)}
+ if(G.mode==="daily"&&!restored){
+  const y=new Date();y.setDate(y.getDate()-1);
+  ds.p++;if(won){ds.w++;ds.s=ds.last===ymd(y)?ds.s+1:1;ds.b=Math.max(ds.b,ds.s)}else ds.s=0;ds.last=today();LS.set("dstats",ds);saveDaily();
+ }
+ statLine();
+ $("end").hidden=false;$("end").className=won?"card end":"card end lost";
+ $("endT").textContent=won?(G.guesses.length===1?"Top shelf, first shot!":`Scored on shot ${G.guesses.length}`):"Saved by the goalie";
+ $("endP").textContent=`It was ${G.ans.n} of the ${T[G.ans.t].name}.`+(G.mode==="daily"?` Daily #${dayNo()+1} unlocks tomorrow.`:"");
+ $("shareB").hidden=G.mode!=="daily";$("againB").hidden=G.mode==="daily";$("shareTxt").hidden=true;
+ if(!restored)$("end").scrollIntoView({block:"nearest",behavior:"smooth"});
+}
+
+/* daily */
+const EPOCH=new Date(2026,11,16);
+const dayNo=()=>{const d=new Date();return Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-EPOCH)/864e5)+1};
+function dailyAns(){
+ const pool=P.filter(p=>p.top&&p.s>=0).sort((a,b)=>a.id-b.id);
+ let h=2166136261;for(const c of "topshelf"+today()){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}
+ return pool[(h>>>0)%pool.length];
+}
+function saveDaily(){LS.set("daily",{date:today(),ids:G.guesses.map(p=>p.id),over:G.over,won:G.over&&G.guesses.at(-1)===G.ans,sil:G.silOn})}
+function dailyLoad(){
+ newGame(dailyAns());
+ const s=LS.get("daily",{});
+ if(s.date===today()){
+  G.guesses=(s.ids||[]).map(id=>BYID[id]).filter(Boolean);G.silOn=!!s.sil;draw();
+  if(s.over)finish(s.won,true);else pic();
+ }
+}
+
+/* rush */
+function rushIdle(){
+ clearInterval(R.timer);R.on=false;R.score=0;$("rScore").textContent=0;$("rTime").textContent="3:00";$("rTw").className="";
+ newGame(null);$("newB").textContent="Start 3-minute rush";$("giveB").textContent="Skip";
+}
+function rushNext(){const pool=P.filter(p=>fits(p));let a;do a=rnd(pool);while(pool.length>1&&a===G.ans);newGame(a);$("q").focus()}
+function tick(){
+ const left=Math.max(0,R.end-Date.now()),s=Math.ceil(left/1000);
+ $("rTime").textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,"0")}`;$("rTw").className=s<=15?"low":"";
+ if(!left){
+  clearInterval(R.timer);R.on=false;const last=G.ans;G.over=true;lock(true);
+  if(R.score>R.best){R.best=R.score;LS.set("rushbest",R.best)}statLine();
+  drawPic($("pic"),last,"full");$("who").textContent=last.n;$("whoP").textContent=`${T[last.t].name} · ${last.p}`;
+  $("end").hidden=false;$("end").className=R.score?"card end":"card end lost";
+  $("endT").textContent=`Time! ${R.score} player${R.score===1?"":"s"} named`;
+  $("endP").textContent=(R.score>=R.best&&R.score?"New best. ":`Best: ${R.best}. `)+`The last one was ${last.n}.`;
+  $("shareB").hidden=true;$("againB").hidden=false;$("newB").textContent="Start 3-minute rush";
+ }
+}
+function rushStart(){clearInterval(R.timer);R.score=0;$("rScore").textContent=0;R.on=true;R.end=Date.now()+180e3;R.timer=setInterval(tick,250);$("newB").textContent="Restart";rushNext();tick()}
+
+/* lineup */
+const Lu={team:null,slots:[],found:new Set(),miss:[],n:0,over:false,gave:false,best:LS.get("lineup",{})};
+function lineupNew(t){
+ Lu.team=t;Lu.slots=P.filter(p=>p.t===t&&p.tr>=1&&p.tr<=6).sort((a,b)=>a.tr-b.tr);
+ Lu.found=new Set();Lu.miss=[];Lu.n=0;Lu.over=false;Lu.gave=false;$("lTeam").value=t;renderL();
+}
+function renderL(){
+ $("slots").innerHTML=Lu.slots.map((p,i)=>{const got=Lu.found.has(p.id),show=got||Lu.over;
+  return `<div class="slot${got?" got":Lu.over?" gave":""}"><div class="frame"><canvas width="260" height="260"></canvas><div class="q">?</div></div><b>${show?esc(p.n):`Scorer ${i+1}`}</b><span>${esc(p.p)} · #${p.j??"?"}</span></div>`}).join("");
+ [...$("slots").querySelectorAll("canvas")].forEach((c,i)=>{const p=Lu.slots[i];drawPic(c,p,Lu.found.has(p.id)||Lu.over?"full":"sil")});
+ $("lMiss").innerHTML=Lu.miss.map(p=>`<span>${esc(p.n)}</span>`).join("");
+ const b=Lu.best[Lu.team];
+ $("lStat").innerHTML=`Found <b>${Lu.found.size} of ${Lu.slots.length}</b> · Guesses <b>${Lu.n}</b>`+(b?` · Your best for ${esc(T[Lu.team].name)}: <b>${b}</b>`:"")+
+  (Lu.over?(Lu.gave?" · Revealed":" · Complete!"):"");
+ $("lq").disabled=$("lGive").disabled=Lu.over;
+}
+function lineupGuess(p){
+ if(Lu.over||Lu.found.has(p.id)||Lu.miss.includes(p))return;
+ Lu.n++;
+ if(Lu.slots.includes(p)){Lu.found.add(p.id);toast(`${p.n} is #${p.tr}`)}else Lu.miss.push(p);
+ if(Lu.found.size===Lu.slots.length){Lu.over=true;const b=Lu.best[Lu.team];if(!b||Lu.n<b){Lu.best[Lu.team]=Lu.n;LS.set("lineup",Lu.best)}}
+ renderL();
+}
+
+/* teammates */
+const M={a:null,b:null,ok:new Set(),g:[],over:false,s:LS.get("mates",{s:0,b:0})};
+function mates(p){const s=new Set();for(const k of p.st||[])for(const x of KEY[k]||[])if(x!==p)s.add(x);return s}
+const shared=(x,y)=>(x.st||[]).filter(k=>(y.st||[]).includes(k));
+const fmtK=k=>{const t=k.slice(4);return `${t.endsWith("_")?"a former team":t} 20${k.slice(0,2)}–${k.slice(2,4)}`};
+function matesNew(){
+ const C=P.filter(p=>(p.top||p.star)&&p.s>=0&&(p.st||[]).length);
+ for(let i=0;i<400;i++){
+  const a=rnd(C),b=rnd(C);if(a===b||a.t===b.t)continue;
+  const A=mates(a),B=mates(b),ok=new Set([...A].filter(x=>B.has(x)&&x!==a&&x!==b));
+  if(ok.size>=1){Object.assign(M,{a,b,ok,g:[],over:false});break}
+ }
+ renderM();
+}
+function renderM(){
+ const card=p=>`<div class="pc"><div class="frame"><canvas width="340" height="340"></canvas></div><b>${esc(p.n)}</b><span>${logo(p.t)}${esc(T[p.t].name)}</span></div>`;
+ $("pair").innerHTML=card(M.a)+`<div class="plus">+</div>`+card(M.b);
+ const cs=$("pair").querySelectorAll("canvas");drawPic(cs[0],M.a,"full");drawPic(cs[1],M.b,"full");
+ const cell=(x,y)=>{const k=shared(x,y);return k.length?`<div class="ok">With ${esc(y.n.split(" ").slice(-1)[0])}<small>${esc(fmtK(k.at(-1)))}</small></div>`:`<div>Not with ${esc(y.n.split(" ").slice(-1)[0])}</div>`};
+ $("mRows").innerHTML=M.g.map(x=>`<div class="mr"><div>${label(x)}</div>${cell(x,M.a)}${cell(x,M.b)}</div>`).join("");
+ $("mStat").innerHTML=`Guesses left <b>${5-M.g.length}</b> · Streak <b>${M.s.s}</b> · Best <b>${M.s.b}</b> · ${M.ok.size} possible answer${M.ok.size>1?"s":""}`;
+ $("mq").disabled=$("mGive").disabled=M.over;
+}
+function matesEnd(won){
+ M.over=true;
+ if(won){M.s.s++;M.s.b=Math.max(M.s.b,M.s.s)}else M.s.s=0;LS.set("mates",M.s);
+ const others=[...M.ok].filter(x=>!M.g.includes(x)).sort((a,b)=>b.top-a.top||b.star-a.star);
+ $("mEnd").hidden=false;$("mEnd").className=won?"card end":"card end lost";
+ $("mEndT").textContent=won?"Linked!":"No link this time";
+ $("mEndP").textContent=others.length?`${won?"Other answers":"Answers"}: ${others.slice(0,10).map(p=>p.n).join(", ")}${others.length>10?` and ${others.length-10} more`:""}.`:"That was the only answer.";
+ renderM();
+}
+function matesGuess(x){
+ if(M.over||M.g.includes(x))return;
+ if(x===M.a||x===M.b){toast("Pick someone other than these two");return}
+ M.g.push(x);
+ if(M.ok.has(x))matesEnd(true);else if(M.g.length>=5)matesEnd(false);else renderM();
+}
+
+/* routing */
+const MODES={classic:"Who's the player?",daily:"Daily player",rush:"Rush"};
+const SUBS={classic:"Eight shots to name the mystery player. You can guess anyone in the league.",
+ daily:"Same player for everyone today, from the league's Top 100. One try a day.",
+ rush:"Name as many players as you can in three minutes. Eight shots each, then the next one comes up. Uses your filters."};
+function route(){
+ let m=location.hash.slice(1);if(!["classic","daily","rush","lineup","teammates"].includes(m))m="classic";
+ for(const a of document.querySelectorAll(".tabs a")){if(a.getAttribute("href")==="#"+m)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")}
+ const guessy=m in MODES;
+ $("vGuess").hidden=!guessy;$("vLineup").hidden=m!=="lineup";$("vMates").hidden=m!=="teammates";
+ $("fB").hidden=!(m==="classic"||m==="rush");if($("fB").hidden)openP(false);
+ if(!P.length)return;
+ if(G.mode==="rush"&&m!=="rush")clearInterval(R.timer);
+ if(guessy){
+  const prev=G.mode;G.mode=m;
+  $("gT").textContent=MODES[m];$("gS").textContent=SUBS[m];$("rBar").hidden=m!=="rush";
+  $("newB").hidden=m==="daily";$("newB").textContent="New player";$("giveB").textContent="Give up";
+  if(m==="classic"&&(prev!=="classic"||!G.ans))classicNew();
+  if(m==="daily")dailyLoad();
+  if(m==="rush")rushIdle();
+  statLine();
+ }
+ if(m==="lineup"&&!Lu.team)lineupNew(F.team.length===1?F.team[0]:rnd(Object.keys(T)));
+ if(m==="teammates"&&!M.a)matesNew();
+}
+
+/* events */
+search($("q"),$("sug"),guess);
+search($("lq"),$("lsug"),lineupGuess);
+search($("mq"),$("msug"),matesGuess);
+const abandon=()=>{if(G.mode==="classic"&&!G.over&&G.guesses.length){st.p++;st.s=0;LS.set("stats",st);statLine()}};
+$("newB").addEventListener("click",()=>{if(G.mode==="rush")rushStart();else{abandon();classicNew()}});
+$("againB").addEventListener("click",()=>{G.mode==="rush"?rushStart():classicNew()});
+$("giveB").addEventListener("click",()=>{if(G.over)return;if(G.mode==="rush"){toast(`Skipped: it was ${G.ans.n}`);rushNext()}else finish(false)});
+$("hintB").addEventListener("click",hint);
+$("silB").addEventListener("click",()=>{if(G.over)return;G.silOn=true;pic();if(G.mode==="daily")saveDaily()});
+for(const b of document.querySelectorAll(".clue button"))b.addEventListener("click",()=>{clue=b.dataset.c;LS.set("clue",clue);pic()});
+$("shareB").addEventListener("click",()=>{
+ const t=shareText(G.guesses.at(-1)===G.ans);
+ const show=()=>{$("shareTxt").hidden=false;$("shareTxt").value=t;$("shareTxt").select()};
+ try{navigator.clipboard.writeText(t).then(()=>toast("Result copied"),show)}catch(e){show()}
+});
+$("lTeam").addEventListener("change",e=>lineupNew(e.target.value));
+$("lNew").addEventListener("click",()=>{let t;do t=rnd(Object.keys(T));while(t===Lu.team);lineupNew(t)});
+$("lGive").addEventListener("click",()=>{if(!Lu.over){Lu.over=true;Lu.gave=true;renderL()}});
+$("mNew").addEventListener("click",()=>{if(!M.over&&M.g.length){M.s.s=0;LS.set("mates",M.s)}$("mEnd").hidden=true;matesNew()});
+$("mGive").addEventListener("click",()=>{if(!M.over)matesEnd(false)});
+$("fB").addEventListener("click",()=>openP($("fp").hidden));
+$("fgs").addEventListener("click",e=>{
+ const b=e.target.closest("button[data-g]");if(!b)return;
+ const k=b.dataset.g,v=b.dataset.v;
+ if(k==="pool")D.pool=v;else D[k]=D[k].includes(v)?D[k].filter(x=>x!==v):[...D[k],v];
+ for(const x of $("fgs").querySelectorAll(`[data-g="${k}"]`))x.setAttribute("aria-pressed",k==="pool"?x.dataset.v===D.pool:D[k].includes(x.dataset.v));
+ fcount();
+});
+$("fReset").addEventListener("click",()=>{D=structuredClone(F0);panel()});
+$("fGo").addEventListener("click",()=>{abandon();F=D;LS.set("filters",F);openP(false);summary();G.mode==="rush"?rushIdle():classicNew()});
+addEventListener("hashchange",route);
+
+route();
+Promise.all([fetch("data/players.json").then(r=>r.json()),fetch("data/logos.json").then(r=>r.json()).catch(()=>({}))]).then(([d,l])=>{
+ for(const t of d.teams)T[t.t]=t;
+ P=d.players.filter(p=>T[p.t]);
+ const seen=new Set();
+ for(const p of P){p.k=norm(p.n);BYID[p.id]=p;if(seen.has(p.k))DUP.add(p.k);seen.add(p.k);for(const k of p.st||[])(KEY[k]||(KEY[k]=[])).push(p)}
+ LOGO=l;
+ $("lTeam").innerHTML=Object.values(T).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>`<option value="${esc(t.t)}">${esc(t.name)}</option>`).join("");
+ if(!P.some(p=>fits(p)))F=structuredClone(F0);
+ summary();G.mode="";route();
+}).catch(()=>{$("rows").innerHTML='<p id="load">Couldn\'t load the rosters. Reload the page to try again.</p>'});
+}
+</script>
+</body>
+</html>
