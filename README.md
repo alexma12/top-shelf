@@ -13,8 +13,9 @@ The site is rebuilt from the NHL's data every Monday by a GitHub Actions workflo
 - **Rush**: name as many players as you can in three minutes.
 - **Lineup**: name a team's six leading scorers over the last two seasons.
 - **Teammates**: name a current player who has been teammates with both of two given players.
+- **Chain**: get from one player to another by naming a run of teammates, each of whom played with the last. Fewest links wins.
 
-Picture clues: a silhouette, or a face or jersey crop that widens with each wrong guess. Filters narrow the answer pool by Stars / Top 100 / All, conference, division, team, position, age and birth country.
+Picture clues: a silhouette, a face or jersey crop that widens with each wrong guess, or tiles of the photo that open up with each wrong guess. Filters narrow the answer pool by Stars / Top 100 / All, conference, division, team, position, age and birth country.
 
 ## Run it
 

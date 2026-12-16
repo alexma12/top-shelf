@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Top Shelf</title>
-<meta name="claude:search" content="Top Shelf is an NHL player guessing game built on current league rosters, with five modes: unlimited classic, a daily puzzle with a shareable result grid, a three-minute rush, naming a team's top six scorers, and naming a player who was teammates with two others. Classic guesses show whether team, conference, division, position, height, age, jersey number and country match, with picture clues that are a silhouette or a face or jersey crop that widens each wrong guess. Filters narrow answers by pool, conference, division, team, position, age and birth country. Clean, modern card layout in the style of Wordle-like sports guessing games.">
+<meta name="claude:search" content="Top Shelf is an NHL player guessing game built on current league rosters, with six modes: unlimited classic, a daily puzzle with a shareable result grid, a three-minute rush, naming a team's top six scorers, naming a player who was teammates with two others, and linking two players through a chain of teammates. Classic guesses show whether team, conference, division, position, height, age, jersey number and country match, with picture clues that are a silhouette a face or jersey crop that widens each wrong guess, or tiles of the photo that open up each wrong guess. Filters narrow answers by pool, conference, division, team, position, age and birth country. Clean, modern card layout in the style of Wordle-like sports guessing games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -139,6 +139,13 @@ textarea{width:100%;font:15px/1.4 ui-monospace,monospace;border:1.5px solid var(
 #mRows{display:flex;flex-direction:column;gap:8px}
 .mh{font-size:13px;font-weight:600;color:var(--mute)}
 .mh>div{background:none!important;padding:0 12px!important;border:0!important}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.step{display:flex;align-items:center;gap:8px;background:var(--bg);border-radius:999px;padding:4px 14px 4px 4px;font-weight:600;line-height:1.2}
+.step .av{width:36px;height:36px}
+.step.goal{background:none;border:2px dashed var(--line);color:var(--mute)}
+.step.done{background:light-dark(#e7f6ec,#12301d);color:var(--hit)}
+.lk{display:flex;flex-direction:column;align-items:center;font-size:13px;color:var(--mute);line-height:1.1}
+.lk b{font-size:18px;color:var(--ink)}
 #toast{position:fixed;left:50%;bottom:24px;translate:-50% 0;background:var(--ink);color:var(--card);padding:12px 18px;border-radius:12px;font-weight:600;z-index:30;box-shadow:0 10px 30px #0004}
 #load{padding:40px 0;color:var(--mute)}
 footer{color:var(--mute);font-size:13px;padding:8px 16px 32px}
@@ -148,7 +155,7 @@ footer{color:var(--mute);font-size:13px;padding:8px 16px 32px}
 <nav><div class="wrap">
  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2563eb"/><path d="M8 22l8-12 8 12" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="24" r="2.5" fill="#fff"/></svg>Top Shelf</div>
  <div class="tabs" role="navigation" aria-label="Game modes">
-  <a href="#classic">Classic</a><a href="#daily">Daily</a><a href="#rush">Rush</a><a href="#lineup">Lineup</a><a href="#teammates">Teammates</a>
+  <a href="#classic">Classic</a><a href="#daily">Daily</a><a href="#rush">Rush</a><a href="#lineup">Lineup</a><a href="#teammates">Teammates</a><a href="#chain">Chain</a>
  </div>
  <button id="fB" aria-expanded="false" aria-controls="fp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg>Filters <b id="fSum">Stars</b></button>
 </div></nav>
@@ -170,7 +177,7 @@ footer{color:var(--mute);font-size:13px;padding:8px 16px 32px}
     <p class="sub" id="gS"></p>
     <div class="rush" id="rBar" hidden><div id="rTw"><b id="rTime">3:00</b><span>Time left</span></div><div><b id="rScore">0</b><span>Players named</span></div><div><b id="rBest">0</b><span>Best</span></div></div>
     <div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" autocomplete="off" placeholder="Loading rosters…" disabled aria-label="Guess a player" role="combobox" aria-controls="sug" aria-expanded="false"><ul id="sug" class="sug" role="listbox"></ul></div>
-    <div class="clue" role="group" aria-label="Picture clue"><span>Picture clue</span><button data-c="sil">Silhouette</button><button data-c="face">Face zoom</button><button data-c="jersey">Jersey zoom</button></div>
+    <div class="clue" role="group" aria-label="Picture clue"><span>Picture clue</span><button data-c="sil">Silhouette</button><button data-c="face">Face zoom</button><button data-c="jersey">Jersey zoom</button><button data-c="tiles">Tiles</button></div>
     <div class="acts"><button id="silB">Show silhouette</button><button id="hintB">Text hint</button><button id="giveB">Give up</button><button id="newB" class="p">New player</button></div>
     <div class="chips" id="chips"></div>
     <div class="prog"><span id="left">Shot 1 of 8</span><div class="pips" id="pips"></div></div>
@@ -200,6 +207,16 @@ footer{color:var(--mute);font-size:13px;padding:8px 16px 32px}
   <div class="statl" id="mStat"></div>
   <div id="mRows"></div>
   <section id="mEnd" class="card end" hidden style="margin-top:0"><div><h2 id="mEndT"></h2><p id="mEndP"></p></div></section>
+ </section>
+
+ <section id="vChain" class="card solo" hidden>
+  <h1>Chain</h1>
+  <p class="sub">Get from the first player to the second by naming teammates. Each player you name must have played on the same team, in the same regular season, as the last player in the chain. Reach a teammate of the target to finish. Fewest links wins; five wrong names and the chain breaks.</p>
+  <div class="pair" id="cPair"></div>
+  <div class="chain" id="cChain"></div>
+  <div class="bar"><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="cq" autocomplete="off" placeholder="Name a teammate" aria-label="Name a teammate of the last player in the chain" role="combobox" aria-controls="csug" aria-expanded="false"><ul id="csug" class="sug" role="listbox"></ul></div><button id="cUndo">Undo</button><button id="cGive">Give up</button><button id="cNew" class="p">New chain</button></div>
+  <div class="statl" id="cStat"></div>
+  <section id="cEnd" class="card end" hidden style="margin-top:0"><div><h2 id="cEndT"></h2><p id="cEndP"></p></div></section>
  </section>
 </main>
 <div id="toast" role="status" hidden></div>
@@ -240,6 +257,19 @@ const logo=t=>/^[A-Z]{3}$/.test(t)?`<img alt="" loading="lazy" src="https://asse
 const IMG={};
 const photo=p=>{if(!IMG[p.id]){const i=new Image();i.src=shot(p);IMG[p.id]=i}return IMG[p.id]};
 const ZOOM=[.24,.3,.37,.45,.55,.68,.83,1];
+/* Tiles: an 8x8 grid opened in a fixed per-player order, head and jersey before empty corners */
+const N=8,OPEN=[4,8,13,19,27,37,50,64],ORDER={};
+function tileOrder(p){
+ if(ORDER[p.id])return ORDER[p.id];
+ let h=p.id>>>0;const r=()=>(h=Math.imul(h^h>>>15,2246822507)+0x9e3779b9>>>0,h/4294967296);
+ const t=[];
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){
+  const cx=(x+.5)/N,cy=(y+.5)/N;
+  const bg=cy<.18||(cy<.6&&(cx<.22||cx>.78));
+  t.push({i:y*N+x,k:r()+(bg?1:0)});
+ }
+ return ORDER[p.id]=t.sort((a,b)=>a.k-b.k).map(o=>o.i);
+}
 function drawPic(cv,p,how,lvl=0){
  const ctx=cv.getContext("2d"),W=cv.width;ctx.clearRect(0,0,W,W);
  const q=cv.parentNode.querySelector(".q");if(q)q.hidden=!(how==="blank"||!shot(p));
@@ -254,6 +284,15 @@ function drawPic(cv,p,how,lvl=0){
   sx=x0+Math.min(Math.max(cx-sw/2,0),C-sw);sy=y0+Math.min(Math.max(cy-sw/2,0),C-sw);
  }
  ctx.imageSmoothingQuality="high";
+ if(how==="tiles"){
+  const open=new Set(tileOrder(p).slice(0,OPEN[Math.min(lvl,OPEN.length-1)])),g=W/N,c=C/N;
+  for(let i=0;i<N*N;i++){
+   const x=i%N,y=Math.floor(i/N);
+   if(open.has(i))ctx.drawImage(im,x*c,y*c,c,c,x*g,y*g,g,g);
+   else{ctx.fillStyle="#1c2636";ctx.fillRect(x*g+1,y*g+1,g-2,g-2)}
+  }
+  return;
+ }
  ctx.drawImage(im,sx,sy,sw,sw,0,0,W,W);
  if(how==="sil"){ctx.globalCompositeOperation="source-in";ctx.fillStyle="#0f1720";ctx.fillRect(0,0,W,W);ctx.globalCompositeOperation="source-over"}
 }
@@ -337,7 +376,7 @@ function pic(){
  $("silB").hidden=clue!=="sil";$("silB").disabled=G.over||G.silOn;
  $("silB").textContent=G.silOn?"Silhouette shown":"Show silhouette";
  if(done){$("who").textContent=G.ans.n;$("whoP").textContent=`${T[G.ans.t].name} · ${G.ans.p} · #${G.ans.j??"?"}`}
- else{$("who").textContent="Mystery player";$("whoP").textContent=clue==="sil"?"Reveal the silhouette if you're stuck.":"The picture widens with every wrong guess."}
+ else{$("who").textContent="Mystery player";$("whoP").textContent=clue==="sil"?"Reveal the silhouette if you're stuck.":clue==="tiles"?"More tiles open with every wrong guess.":"The picture widens with every wrong guess."}
 }
 function statLine(){
  const m=G.mode;
@@ -456,7 +495,8 @@ function lineupGuess(p){
 
 /* teammates */
 const M={a:null,b:null,ok:new Set(),g:[],over:false,s:LS.get("mates",{s:0,b:0})};
-function mates(p){const s=new Set();for(const k of p.st||[])for(const x of KEY[k]||[])if(x!==p)s.add(x);return s}
+const MC={};
+function mates(p){if(MC[p.id])return MC[p.id];const s=new Set();for(const k of p.st||[])for(const x of KEY[k]||[])if(x!==p)s.add(x);return MC[p.id]=s}
 const shared=(x,y)=>(x.st||[]).filter(k=>(y.st||[]).includes(k));
 const fmtK=k=>{const t=k.slice(4);return `${t.endsWith("_")?"a former team":t} 20${k.slice(0,2)}–${k.slice(2,4)}`};
 function matesNew(){
@@ -493,16 +533,65 @@ function matesGuess(x){
  if(M.ok.has(x))matesEnd(true);else if(M.g.length>=5)matesEnd(false);else renderM();
 }
 
+/* chain: link two players through a run of teammates */
+const Ch={a:null,b:null,path:[],best:[],bad:0,over:false,won:false,s:LS.get("chain",{w:0,p:0})};
+function shortest(a,b){
+ const prev=new Map([[a,null]]);let q=[a];
+ while(q.length){const n=[];for(const x of q)for(const y of mates(x))if(!prev.has(y)){prev.set(y,x);if(y===b){const p=[];for(let c=b;c;c=prev.get(c))p.unshift(c);return p}n.push(y)}q=n}
+ return null;
+}
+function chainNew(){
+ const C=P.filter(p=>(p.top||p.star)&&shot(p)&&(p.st||[]).length);
+ for(let i=0;i<300;i++){
+  const a=rnd(C),b=rnd(C);if(a===b||a.t===b.t||mates(a).has(b))continue;
+  const best=shortest(a,b);
+  if(best&&best.length>=4&&best.length<=5){Object.assign(Ch,{a,b,best,path:[a],bad:0,over:false,won:false});break}
+ }
+ $("cEnd").hidden=true;renderC();
+}
+const named=()=>Ch.path.length-1-(Ch.won?1:0);
+function renderC(){
+ const card=(p,l)=>`<div class="pc"><div class="frame"><canvas width="340" height="340"></canvas></div><b>${esc(p.n)}</b><span>${logo(p.t)}${esc(l)}</span></div>`;
+ $("cPair").innerHTML=card(Ch.a,"Start")+`<div class="plus">→</div>`+card(Ch.b,"Target");
+ const cs=$("cPair").querySelectorAll("canvas");drawPic(cs[0],Ch.a,"full");drawPic(cs[1],Ch.b,"full");
+ const step=(p,cls="")=>`<span class="step ${cls}"><span class="av" style="${avStyle(p)}"></span>${esc(p.n)}</span>`;
+ const lk=(x,y)=>`<span class="lk"><b>→</b>${esc(fmtK(shared(x,y).at(-1)))}</span>`;
+ let h=Ch.path.map((p,i)=>(i?lk(Ch.path[i-1],p):"")+step(p,Ch.won&&i===Ch.path.length-1?"done":"")).join("");
+ if(!Ch.won)h+=`<span class="lk"><b>⋯</b></span>`+step(Ch.b,"goal");
+ $("cChain").innerHTML=h;
+ $("cq").placeholder=Ch.over?"":`Name a teammate of ${Ch.path.at(-1).n}`;
+ $("cStat").innerHTML=`Players named <b>${named()}</b> · Shortest possible <b>${Ch.best.length-2}</b> · Wrong names left <b>${5-Ch.bad}</b> · Chains completed <b>${Ch.s.w}</b> of <b>${Ch.s.p}</b>`;
+ $("cq").disabled=$("cGive").disabled=Ch.over;$("cUndo").disabled=Ch.over||Ch.path.length<2;
+}
+function chainEnd(won){
+ Ch.over=true;Ch.won=won;Ch.s.p++;if(won)Ch.s.w++;LS.set("chain",Ch.s);
+ if(won)Ch.path.push(Ch.b);
+ const n=named(),m=Ch.best.length-2;
+ $("cEnd").hidden=false;$("cEnd").className=won?"card end":"card end lost";
+ $("cEndT").textContent=won?(n<=m?`Perfect chain: ${n} player${n>1?"s":""}`:`Linked with ${n} players`):"Chain broken";
+ $("cEndP").textContent=(won&&n<=m?"That's the shortest possible. ":"")+`One shortest chain: ${Ch.best.map(p=>p.n).join(" → ")}.`;
+ renderC();
+}
+function chainGuess(x){
+ if(Ch.over)return;
+ const end=Ch.path.at(-1);
+ if(Ch.path.includes(x)){toast(`${x.n} is already in the chain`);return}
+ if(x===Ch.b){if(mates(end).has(x))chainEnd(true);else{Ch.bad++;toast(`${end.n} never played with ${x.n}`);Ch.bad>=5?chainEnd(false):renderC()}return}
+ if(!mates(end).has(x)){Ch.bad++;toast(`${x.n} never played with ${end.n}`);if(Ch.bad>=5)chainEnd(false);else renderC();return}
+ Ch.path.push(x);
+ if(mates(x).has(Ch.b))chainEnd(true);else renderC();
+}
+
 /* routing */
 const MODES={classic:"Who's the player?",daily:"Daily player",rush:"Rush"};
 const SUBS={classic:"Eight shots to name the mystery player. You can guess anyone in the league.",
  daily:"Same player for everyone today, from the league's Top 100. One try a day.",
  rush:"Name as many players as you can in three minutes. Eight shots each, then the next one comes up. Uses your filters."};
 function route(){
- let m=location.hash.slice(1);if(!["classic","daily","rush","lineup","teammates"].includes(m))m="classic";
+ let m=location.hash.slice(1);if(!["classic","daily","rush","lineup","teammates","chain"].includes(m))m="classic";
  for(const a of document.querySelectorAll(".tabs a")){if(a.getAttribute("href")==="#"+m)a.setAttribute("aria-current","page");else a.removeAttribute("aria-current")}
  const guessy=m in MODES;
- $("vGuess").hidden=!guessy;$("vLineup").hidden=m!=="lineup";$("vMates").hidden=m!=="teammates";
+ $("vGuess").hidden=!guessy;$("vLineup").hidden=m!=="lineup";$("vMates").hidden=m!=="teammates";$("vChain").hidden=m!=="chain";
  $("fB").hidden=!(m==="classic"||m==="rush");if($("fB").hidden)openP(false);
  if(!P.length)return;
  if(G.mode==="rush"&&m!=="rush")clearInterval(R.timer);
@@ -517,12 +606,14 @@ function route(){
  }
  if(m==="lineup"&&!Lu.team)lineupNew(F.team.length===1?F.team[0]:rnd(Object.keys(T)));
  if(m==="teammates"&&!M.a)matesNew();
+ if(m==="chain"&&!Ch.a)chainNew();
 }
 
 /* events */
 search($("q"),$("sug"),guess);
 search($("lq"),$("lsug"),lineupGuess);
 search($("mq"),$("msug"),matesGuess);
+search($("cq"),$("csug"),chainGuess);
 const abandon=()=>{if(G.mode==="classic"&&!G.over&&G.guesses.length){st.p++;st.s=0;LS.set("stats",st);statLine()}};
 $("newB").addEventListener("click",()=>{if(G.mode==="rush")rushStart();else{abandon();classicNew()}});
 $("againB").addEventListener("click",()=>{G.mode==="rush"?rushStart():classicNew()});
@@ -540,6 +631,9 @@ $("lNew").addEventListener("click",()=>{let t;do t=rnd(Object.keys(T));while(t==
 $("lGive").addEventListener("click",()=>{if(!Lu.over){Lu.over=true;Lu.gave=true;renderL()}});
 $("mNew").addEventListener("click",()=>{if(!M.over&&M.g.length){M.s.s=0;LS.set("mates",M.s)}$("mEnd").hidden=true;matesNew()});
 $("mGive").addEventListener("click",()=>{if(!M.over)matesEnd(false)});
+$("cGive").addEventListener("click",()=>{if(!Ch.over)chainEnd(false)});
+$("cUndo").addEventListener("click",()=>{if(!Ch.over&&Ch.path.length>1){Ch.path.pop();renderC()}});
+$("cNew").addEventListener("click",()=>{if(!Ch.over&&Ch.path.length>1){Ch.s.p++;LS.set("chain",Ch.s)}chainNew()});
 $("fB").addEventListener("click",()=>openP($("fp").hidden));
 $("fgs").addEventListener("click",e=>{
  const b=e.target.closest("button[data-g]");if(!b)return;
