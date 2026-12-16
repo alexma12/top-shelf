@@ -2,6 +2,10 @@
 
 An NHL player guessing game built on current league rosters. One HTML file, no framework, no backend.
 
+**Play it:** https://alexma12.github.io/top-shelf/
+
+The site is rebuilt from the NHL's data every Monday by a GitHub Actions workflow (`.github/workflows/pages.yml`), on every push to `main`, and on demand from the Actions tab.
+
 ## Modes
 
 - **Classic**: eight guesses to name a mystery player. Each guess shows whether team, conference, division, position, height, age, jersey number and country match, with ↑/↓ arrows for numbers. Team turns yellow if the answer used to play there.
