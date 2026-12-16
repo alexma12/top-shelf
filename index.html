@@ -553,7 +553,7 @@ $("fGo").addEventListener("click",()=>{abandon();F=D;LS.set("filters",F);openP(f
 addEventListener("hashchange",route);
 
 route();
-fetch("data/players.json").then(r=>r.json()).then(d=>{
+fetch("data/players.json",{cache:"no-cache"}).then(r=>r.json()).then(d=>{
  for(const t of d.teams)T[t.t]=t;
  P=d.players.filter(p=>T[p.t]);
  const seen=new Set();
