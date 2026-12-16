@@ -203,12 +203,12 @@ footer{color:var(--mute);font-size:13px;padding:8px 16px 32px}
  </section>
 </main>
 <div id="toast" role="status" hidden></div>
-<footer class="wrap">Rosters, careers, headshots and logos from the NHL's public stats data, snapshot of 16 December 2026. "Stars" is each team's top 7 scorers and top goalie over the last two seasons; "Top 100" is the league's top 90 scorers and 10 busiest goalies over the same span. The daily player comes from the Top 100. Fan project, not affiliated with the NHL.</footer>
+<footer class="wrap">Rosters and careers from the NHL's public stats data, refreshed weekly. Headshots and logos load directly from the NHL's image server and are not stored here. "Stars" is each team's top 7 scorers and top goalie over the last two seasons; "Top 100" is the league's top 90 scorers and 10 busiest goalies over the same span. The daily player comes from the Top 100. Fan project, not affiliated with the NHL.</footer>
 <script>
 {
 const $=id=>document.getElementById(id);
-const COLS=6,MAX=8;
-let T={},P=[],LOGO={},BYID={},KEY={},DUP=new Set();
+const MAX=8;
+let T={},P=[],BYID={},KEY={},DUP=new Set();
 
 /* storage */
 const LS={get(k,d){try{const v=localStorage.getItem("topshelf-"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("topshelf-"+k,JSON.stringify(v))}catch(e){}}};
@@ -230,25 +230,23 @@ const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${Str
 const today=()=>ymd(new Date());
 const label=p=>esc(p.n)+(DUP.has(p.k)?` <small>· born ${esc((p.b||"").slice(0,4))}</small>`:"");
 let tt=0;const toast=m=>{const t=$("toast");t.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,1800)};
-function sprite(p){
- if(!p||p.s<0)return null;
- const r=T[p.t].rows,c=p.s%COLS,rw=Math.floor(p.s/COLS);
- return{url:`url(img/${p.t}.webp)`,size:`${COLS*100}% ${r*100}%`,pos:`${c/(COLS-1)*100}% ${r>1?rw/(r-1)*100:0}%`};
-}
-const avStyle=p=>{const s=sprite(p);return s?`background-image:${s.url};background-size:${s.size};background-position:${s.pos}`:""};
-const logo=t=>LOGO[t]?`<img alt="" src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(LOGO[t])}">`:"";
+/* Headshots and logos load straight from the NHL's image server; this site stores no copies. */
+const NHL=/^https:\/\/assets\.nhle\.com\/[\w\/.-]+$/;
+const shot=p=>p&&NHL.test(p.hs||"")?p.hs:"";
+const avStyle=p=>shot(p)?`background-image:url(&quot;${esc(shot(p))}&quot;);background-size:cover`:"";
+const logo=t=>/^[A-Z]{3}$/.test(t)?`<img alt="" loading="lazy" src="https://assets.nhle.com/logos/nhl/svg/${t}_light.svg">`:"";
 
-/* pictures: drawn on canvas from the team sheet */
+/* pictures: drawn on canvas from the player's headshot */
 const IMG={};
-const sheet=t=>{if(!IMG[t]){const i=new Image();i.src=`img/${t}.webp`;IMG[t]=i}return IMG[t]};
+const photo=p=>{if(!IMG[p.id]){const i=new Image();i.src=shot(p);IMG[p.id]=i}return IMG[p.id]};
 const ZOOM=[.24,.3,.37,.45,.55,.68,.83,1];
 function drawPic(cv,p,how,lvl=0){
  const ctx=cv.getContext("2d"),W=cv.width;ctx.clearRect(0,0,W,W);
- const q=cv.parentNode.querySelector(".q");if(q)q.hidden=!(how==="blank"||!p||p.s<0);
- if(!p||p.s<0||how==="blank")return;
- const im=sheet(p.t);
+ const q=cv.parentNode.querySelector(".q");if(q)q.hidden=!(how==="blank"||!shot(p));
+ if(!shot(p)||how==="blank")return;
+ const im=photo(p);
  if(!im.complete||!im.naturalWidth){im.addEventListener("load",()=>drawPic(cv,p,how,lvl),{once:true});return}
- const C=im.naturalWidth/COLS,x0=(p.s%COLS)*C,y0=Math.floor(p.s/COLS)*C;
+ const C=im.naturalWidth,x0=0,y0=0;
  let sx=x0,sy=y0,sw=C;
  if(how==="face"||how==="jersey"){
   sw=C*ZOOM[Math.min(lvl,ZOOM.length-1)];
@@ -293,7 +291,7 @@ const FG=[
  ["ctry","Born in",1,[["CAN","Canada"],["USA","USA"],["SWE","Sweden"],["FIN","Finland"],["RUS","Russia"],["CZE","Czechia"],["OTH","Elsewhere"]]]];
 const keyOf={conf:p=>T[p.t].conf,div:p=>T[p.t].div,team:p=>p.t,pos:p=>p.p==="D"||p.p==="G"?p.p:"F",
  age:p=>{const a=age(p.b);return a==null?"P":a<=23?"Y":a>=33?"V":"P"},ctry:p=>BIG.includes(p.c)?p.c:"OTH"};
-const fits=(p,f=F)=>p.s>=0&&(f.pool==="all"||(f.pool==="star"?p.star:p.top))&&Object.keys(keyOf).every(k=>!f[k].length||f[k].includes(keyOf[k](p)));
+const fits=(p,f=F)=>!!shot(p)&&(f.pool==="all"||(f.pool==="star"?p.star:p.top))&&Object.keys(keyOf).every(k=>!f[k].length||f[k].includes(keyOf[k](p)));
 const poolName=f=>FG[0][3].find(o=>o[0]===f.pool)[1];
 function summary(){const n=Object.keys(keyOf).filter(k=>F[k].length).length;$("fSum").textContent=poolName(F)+(n?` + ${n} filter${n>1?"s":""}`:"")}
 function panel(){
@@ -397,7 +395,7 @@ function finish(won,restored){
 const EPOCH=new Date(2026,11,16);
 const dayNo=()=>{const d=new Date();return Math.round((new Date(d.getFullYear(),d.getMonth(),d.getDate())-EPOCH)/864e5)+1};
 function dailyAns(){
- const pool=P.filter(p=>p.top&&p.s>=0).sort((a,b)=>a.id-b.id);
+ const pool=P.filter(p=>p.top&&shot(p)).sort((a,b)=>a.id-b.id);
  let h=2166136261;for(const c of "topshelf"+today()){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}
  return pool[(h>>>0)%pool.length];
 }
@@ -462,7 +460,7 @@ function mates(p){const s=new Set();for(const k of p.st||[])for(const x of KEY[k
 const shared=(x,y)=>(x.st||[]).filter(k=>(y.st||[]).includes(k));
 const fmtK=k=>{const t=k.slice(4);return `${t.endsWith("_")?"a former team":t} 20${k.slice(0,2)}–${k.slice(2,4)}`};
 function matesNew(){
- const C=P.filter(p=>(p.top||p.star)&&p.s>=0&&(p.st||[]).length);
+ const C=P.filter(p=>(p.top||p.star)&&shot(p)&&(p.st||[]).length);
  for(let i=0;i<400;i++){
   const a=rnd(C),b=rnd(C);if(a===b||a.t===b.t)continue;
   const A=mates(a),B=mates(b),ok=new Set([...A].filter(x=>B.has(x)&&x!==a&&x!==b));
@@ -555,12 +553,11 @@ $("fGo").addEventListener("click",()=>{abandon();F=D;LS.set("filters",F);openP(f
 addEventListener("hashchange",route);
 
 route();
-Promise.all([fetch("data/players.json").then(r=>r.json()),fetch("data/logos.json").then(r=>r.json()).catch(()=>({}))]).then(([d,l])=>{
+fetch("data/players.json").then(r=>r.json()).then(d=>{
  for(const t of d.teams)T[t.t]=t;
  P=d.players.filter(p=>T[p.t]);
  const seen=new Set();
  for(const p of P){p.k=norm(p.n);BYID[p.id]=p;if(seen.has(p.k))DUP.add(p.k);seen.add(p.k);for(const k of p.st||[])(KEY[k]||(KEY[k]=[])).push(p)}
- LOGO=l;
  $("lTeam").innerHTML=Object.values(T).sort((a,b)=>a.name.localeCompare(b.name)).map(t=>`<option value="${esc(t.t)}">${esc(t.name)}</option>`).join("");
  if(!P.some(p=>fits(p)))F=structuredClone(F0);
  summary();G.mode="";route();

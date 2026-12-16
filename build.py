@@ -1,20 +1,19 @@
 """Rebuild Top Shelf's data from the NHL's public stats data (api-web.nhle.com).
 
-Writes, next to this script:
-  data/players.json   every rostered player, one record per line, with the
-                      other current NHL teams each has played for ("pt")
-  data/logos.json     team logo SVGs keyed by team abbreviation
-  img/<TEAM>.webp     one sprite sheet of headshots per team
+Writes data/players.json next to this script: every rostered player, one record
+per line, with the other current NHL teams each has played for ("pt"), the
+seasons and teams they played ("st") and the link to their official headshot ("hs").
 
-Run:  python3 build.py   (needs Pillow: pip install pillow)
+No images are downloaded or stored: the page loads headshots and team logos
+straight from the NHL's image server (assets.nhle.com).
+
+Run:  python3 build.py   (if HTTPS certificates fail on macOS: pip install certifi)
 """
-import io, json, os, ssl, sys, urllib.request
+import json, os, ssl, sys, urllib.request
 from concurrent.futures import ThreadPoolExecutor
-from PIL import Image
 
 API = "https://api-web.nhle.com/v1"
 ROOT = os.path.dirname(os.path.abspath(__file__))
-CELL, COLS = 224, 6
 try:
     import certifi
     CTX = ssl.create_default_context(cafile=certifi.where())
@@ -79,7 +78,7 @@ def team_data(t):
                 "h": p.get("heightInInches"),
                 "j": p.get("sweaterNumber"),
                 "c": p.get("birthCountry"),
-                "img": p.get("headshot"),
+                "hs": p.get("headshot") or "",
                 "sc": score.get(p["id"], 0),
             })
     sk = sorted([p for p in players if p["p"] != "G"], key=lambda p: -p["sc"])[:STARS_SKATERS]
@@ -88,43 +87,20 @@ def team_data(t):
     rank = {p["id"]: i + 1 for i, p in enumerate(sorted([p for p in players if p["p"] != "G"], key=lambda p: -p["sc"]))}
     for p in players:
         p["tr"] = rank.get(p["id"], 0)
-
-    def shot(p):
-        try:
-            im = Image.open(io.BytesIO(get(p["img"], raw=True))).convert("RGBA")
-            return im.resize((CELL, CELL), Image.LANCZOS)
-        except Exception:
-            return None
-
-    with ThreadPoolExecutor(8) as ex:
-        shots = list(ex.map(shot, players))
-    rows = (len(players) + COLS - 1) // COLS
-    sheet = Image.new("RGBA", (COLS * CELL, max(rows, 1) * CELL), (0, 0, 0, 0))
-    for i, (p, im) in enumerate(zip(players, shots)):
-        p["s"] = i if im else -1
-        if im:
-            sheet.paste(im, ((i % COLS) * CELL, (i // COLS) * CELL))
         p["star"] = 1 if p["id"] in stars else 0
-        del p["img"]
-    sheet.save(os.path.join(ROOT, "img", f"{abbr}.webp"), "WEBP", quality=80, method=6)
-    try:
-        logo = get(f"https://assets.nhle.com/logos/nhl/svg/{abbr}_light.svg", raw=True).decode()
-    except Exception:
-        logo = ""
     team = {"t": abbr, "name": t["teamName"]["default"], "conf": t["conferenceName"],
-            "div": t["divisionName"], "rows": rows}
+            "div": t["divisionName"]}
     print(abbr, len(players), "players", file=sys.stderr)
-    return team, players, logo
+    return team, players
 
 
 def main():
-    os.makedirs(os.path.join(ROOT, "img"), exist_ok=True)
     os.makedirs(os.path.join(ROOT, "data"), exist_ok=True)
     teams = get(f"{API}/standings/now")["standings"]
     with ThreadPoolExecutor(4) as ex:
         res = list(ex.map(team_data, teams))
     res.sort(key=lambda r: r[0]["t"])
-    players = [p for _, ps, _ in res for p in ps]
+    players = [p for _, ps in res for p in ps]
     by_name = {norm(r[0]["name"]): r[0]["t"] for r in res}
     by_name.update({norm(k): v for k, v in ALIASES.items()})
 
@@ -158,8 +134,6 @@ def main():
         f.write('{"teams":' + json.dumps([r[0] for r in res]) + ',\n"players":[\n')
         f.write(",\n".join(json.dumps(p, ensure_ascii=False) for p in players))
         f.write("\n]}\n")
-    with open(os.path.join(ROOT, "data", "logos.json"), "w") as f:
-        json.dump({r[0]["t"]: r[2] for r in res}, f)
     print(len(players), "players,", sum(p["star"] for p in players), "stars", file=sys.stderr)
 
 

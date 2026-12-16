@@ -1,6 +1,6 @@
 # Builds the game from the NHL's public stats data and publishes it to GitHub Pages.
 # Runs on every push to main, every Monday, and on demand from the Actions tab.
-# Headshots and logos are generated here and deployed, but never committed.
+# Headshots and logos are not copied: the page loads them from the NHL's image server.
 name: Build and deploy
 
 on:
@@ -29,13 +29,13 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install dependencies
-        run: python -m pip install pillow certifi
-      - name: Pull rosters, headshots and logos
+        run: python -m pip install certifi
+      - name: Pull rosters and careers
         run: python build.py
       - name: Assemble site
         run: |
           mkdir -p _site
-          cp -r index.html data img _site/
+          cp -r index.html data _site/
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
