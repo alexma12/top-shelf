@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Top Shelf</title>
-<meta name="claude:search" content="Top Shelf is an NHL player guessing game built on current league rosters, with six modes: unlimited classic, a daily puzzle with a shareable result grid, a three-minute rush, naming a team's top six scorers, naming a player who was teammates with two others, and linking two players through a chain of teammates. Classic guesses show whether team, conference, division, position, height, age, jersey number and country match, with picture clues that are a silhouette a face or jersey crop that widens each wrong guess, or tiles of the photo that open up each wrong guess. Filters narrow answers by pool, conference, division, team, position, age and birth country. Clean, modern card layout in the style of Wordle-like sports guessing games.">
+<meta name="claude:search" content="Top Shelf is an NHL player guessing game built on current league rosters, with six modes: unlimited classic, a daily puzzle with a shareable result grid, a three-minute rush, naming a team's top six or nine scorers at three difficulty levels, naming a player who was teammates with two others, and linking two players through a chain of teammates. Classic guesses show whether team, conference, division, position, height, age, jersey number and country match, with picture clues that are a silhouette a face or jersey crop that widens each wrong guess, or tiles of the photo that open up each wrong guess. Filters narrow answers by pool, conference, division, team, position, age and birth country. Clean, modern card layout in the style of Wordle-like sports guessing games.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -191,9 +191,9 @@ footer{color:var(--mute);font-size:13px;padding:8px 16px 32px}
  </div>
 
  <section id="vLineup" class="card solo" hidden>
-  <h1>Name the top six</h1>
-  <p class="sub">Name a team's six leading scorers over the last two seasons, in as few guesses as you can. Each slot shows the player's position and number.</p>
-  <div class="bar"><select id="lTeam" aria-label="Team"></select><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="lq" autocomplete="off" placeholder="Search any NHL player" aria-label="Guess a top-six scorer" role="combobox" aria-controls="lsug" aria-expanded="false"><ul id="lsug" class="sug" role="listbox"></ul></div><button id="lGive">Give up</button><button id="lNew" class="p">Random team</button></div>
+  <h1 id="lT">Name the top six</h1>
+  <p class="sub" id="lS"></p>
+  <div class="bar"><select id="lTeam" aria-label="Team"></select><select id="lDiff" aria-label="Difficulty"><option value="easy">Easy</option><option value="medium">Medium</option><option value="hard">Hard</option></select><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="lq" autocomplete="off" placeholder="Search any NHL player" aria-label="Guess a top-six scorer" role="combobox" aria-controls="lsug" aria-expanded="false"><ul id="lsug" class="sug" role="listbox"></ul></div><button id="lGive">Give up</button><button id="lNew" class="p">Random team</button></div>
   <div class="statl" id="lStat"></div>
   <div class="slots" id="slots"></div>
   <div class="chips x" id="lMiss"></div>
@@ -470,26 +470,38 @@ function tick(){
 function rushStart(){clearInterval(R.timer);R.score=0;$("rScore").textContent=0;R.on=true;R.end=Date.now()+180e3;R.timer=setInterval(tick,250);$("newB").textContent="Restart";rushNext();tick()}
 
 /* lineup */
-const Lu={team:null,slots:[],found:new Set(),miss:[],n:0,over:false,gave:false,best:LS.get("lineup",{})};
+const LD={
+ easy:{n:6,miss:Infinity,sil:1,pos:1,num:1,txt:"Each slot shows a silhouette, position and number. Unlimited wrong guesses."},
+ medium:{n:6,miss:5,sil:0,pos:1,num:0,txt:"Each slot shows only the position. Five wrong guesses and the rest are revealed."},
+ hard:{n:9,miss:3,sil:0,pos:0,num:0,txt:"Top nine, no clues at all. Three wrong guesses and the rest are revealed."}};
+const Lu={team:null,diff:LS.get("lineupdiff","medium"),slots:[],found:new Set(),miss:[],n:0,over:false,gave:false,best:LS.get("lineup",{})};
+if(!LD[Lu.diff])Lu.diff="medium";
+const bestKey=()=>Lu.diff==="easy"?Lu.team:`${Lu.team}-${Lu.diff}`;
 function lineupNew(t){
- Lu.team=t;Lu.slots=P.filter(p=>p.t===t&&p.tr>=1&&p.tr<=6).sort((a,b)=>a.tr-b.tr);
- Lu.found=new Set();Lu.miss=[];Lu.n=0;Lu.over=false;Lu.gave=false;$("lTeam").value=t;renderL();
+ const d=LD[Lu.diff];
+ Lu.team=t;Lu.slots=P.filter(p=>p.t===t&&p.tr>=1&&p.tr<=d.n).sort((a,b)=>a.tr-b.tr);
+ Lu.found=new Set();Lu.miss=[];Lu.n=0;Lu.over=false;Lu.gave=false;$("lTeam").value=t;$("lDiff").value=Lu.diff;
+ $("lT").textContent=d.n===9?"Name the top nine":"Name the top six";
+ $("lS").textContent=`Name the ${T[t].name}${T[t].name.endsWith("s")?"'":"'s"} ${d.n===9?"nine":"six"} leading scorers over the last two seasons, in as few guesses as you can. ${d.txt}`;
+ renderL();
 }
 function renderL(){
  $("slots").innerHTML=Lu.slots.map((p,i)=>{const got=Lu.found.has(p.id),show=got||Lu.over;
-  return `<div class="slot${got?" got":Lu.over?" gave":""}"><div class="frame"><canvas width="260" height="260"></canvas><div class="q">?</div></div><b>${show?esc(p.n):`Scorer ${i+1}`}</b><span>${esc(p.p)} · #${p.j??"?"}</span></div>`}).join("");
- [...$("slots").querySelectorAll("canvas")].forEach((c,i)=>{const p=Lu.slots[i];drawPic(c,p,Lu.found.has(p.id)||Lu.over?"full":"sil")});
+  const d=LD[Lu.diff],info=show?`${esc(p.p)} · #${p.j??"?"}`:[d.pos?esc(p.p):"",d.num?`#${p.j??"?"}`:""].filter(Boolean).join(" · ")||"&nbsp;";
+  return `<div class="slot${got?" got":Lu.over?" gave":""}"><div class="frame"><canvas width="260" height="260"></canvas><div class="q">?</div></div><b>${show?esc(p.n):`Scorer ${i+1}`}</b><span>${info}</span></div>`}).join("");
+ [...$("slots").querySelectorAll("canvas")].forEach((c,i)=>{const p=Lu.slots[i];drawPic(c,p,Lu.found.has(p.id)||Lu.over?"full":LD[Lu.diff].sil?"sil":"blank")});
  $("lMiss").innerHTML=Lu.miss.map(p=>`<span>${esc(p.n)}</span>`).join("");
- const b=Lu.best[Lu.team];
- $("lStat").innerHTML=`Found <b>${Lu.found.size} of ${Lu.slots.length}</b> · Guesses <b>${Lu.n}</b>`+(b?` · Your best for ${esc(T[Lu.team].name)}: <b>${b}</b>`:"")+
-  (Lu.over?(Lu.gave?" · Revealed":" · Complete!"):"");
+ const b=Lu.best[bestKey()],lim=LD[Lu.diff].miss;
+ $("lStat").innerHTML=`Found <b>${Lu.found.size} of ${Lu.slots.length}</b> · Guesses <b>${Lu.n}</b>`+(lim<Infinity?` · Wrong guesses left <b>${Math.max(0,lim-Lu.miss.length)}</b>`:"")+
+  (b?` · Your best: <b>${b}</b>`:"")+(Lu.over?(Lu.gave?" · Revealed":" · Complete!"):"");
  $("lq").disabled=$("lGive").disabled=Lu.over;
 }
 function lineupGuess(p){
  if(Lu.over||Lu.found.has(p.id)||Lu.miss.includes(p))return;
  Lu.n++;
  if(Lu.slots.includes(p)){Lu.found.add(p.id);toast(`${p.n} is #${p.tr}`)}else Lu.miss.push(p);
- if(Lu.found.size===Lu.slots.length){Lu.over=true;const b=Lu.best[Lu.team];if(!b||Lu.n<b){Lu.best[Lu.team]=Lu.n;LS.set("lineup",Lu.best)}}
+ if(Lu.found.size===Lu.slots.length){Lu.over=true;const k=bestKey(),b=Lu.best[k];if(!b||Lu.n<b){Lu.best[k]=Lu.n;LS.set("lineup",Lu.best)}}
+ else if(Lu.miss.length>=LD[Lu.diff].miss){Lu.over=true;Lu.gave=true;toast("Out of wrong guesses")}
  renderL();
 }
 
@@ -627,6 +639,7 @@ $("shareB").addEventListener("click",()=>{
  try{navigator.clipboard.writeText(t).then(()=>toast("Result copied"),show)}catch(e){show()}
 });
 $("lTeam").addEventListener("change",e=>lineupNew(e.target.value));
+$("lDiff").addEventListener("change",e=>{Lu.diff=e.target.value;LS.set("lineupdiff",Lu.diff);lineupNew(Lu.team)});
 $("lNew").addEventListener("click",()=>{let t;do t=rnd(Object.keys(T));while(t===Lu.team);lineupNew(t)});
 $("lGive").addEventListener("click",()=>{if(!Lu.over){Lu.over=true;Lu.gave=true;renderL()}});
 $("mNew").addEventListener("click",()=>{if(!M.over&&M.g.length){M.s.s=0;LS.set("mates",M.s)}$("mEnd").hidden=true;matesNew()});
