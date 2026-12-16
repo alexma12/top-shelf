@@ -265,7 +265,7 @@ const logo=t=>/^[A-Z]{3}$/.test(t)?`<img alt="" loading="lazy" src="https://asse
 /* pictures: drawn on canvas from the player's headshot */
 const IMG={};
 const photo=p=>{if(!IMG[p.id]){const i=new Image();i.src=shot(p);IMG[p.id]=i}return IMG[p.id]};
-const ZOOM=[.24,.3,.37,.45,.55,.68,.83,1];
+const ZOOM=[.24,.3,.37,.45,.55,.68,.83,1],FZOOM=[.11,.14,.18,.23,.3,.42,.62,1];
 /* Tiles: an 8x8 grid opened in a fixed per-player order, head and jersey before empty corners */
 const N=8,OPEN=[4,8,13,19,27,37,50,64],ORDER={};
 function tileOrder(p){
@@ -288,7 +288,7 @@ function drawPic(cv,p,how,lvl=0){
  const C=im.naturalWidth,x0=0,y0=0;
  let sx=x0,sy=y0,sw=C;
  if(how==="face"||how==="jersey"){
-  sw=C*ZOOM[Math.min(lvl,ZOOM.length-1)];
+  const Z=how==="face"?FZOOM:ZOOM;sw=C*Z[Math.min(lvl,Z.length-1)];
   const cx=.5*C,cy=(how==="face"?.42:.88)*C;
   sx=x0+Math.min(Math.max(cx-sw/2,0),C-sw);sy=y0+Math.min(Math.max(cy-sw/2,0),C-sw);
  }
