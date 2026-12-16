@@ -11,7 +11,7 @@ The site is rebuilt from the NHL's data every Monday by a GitHub Actions workflo
 - **Classic**: eight guesses to name a mystery player. Each guess shows whether team, conference, division, position, height, age, jersey number and country match, with ↑/↓ arrows for numbers. Team turns yellow if the answer used to play there.
 - **Daily**: the same player for everyone each day, picked from the league's Top 100, with a copyable 🟩🟨⬛ result grid.
 - **Rush**: name as many players as you can in three minutes.
-- **Lineup**: name a team's leading scorers over the last two seasons. Easy shows silhouettes, positions and numbers; Medium shows positions only with five wrong guesses; Hard is the top nine with no clues and three wrong guesses.
+- **Lineup**: name a team's leading scorers over the last two seasons. Easy shows silhouettes, positions and numbers; Medium shows positions only with five wrong guesses; Hard is the top nine with no clues and three wrong guesses. By default the team is a mystery until you find one of its scorers; each wrong name shows whether that player's team is in the same division or conference.
 - **Teammates**: name a current player who has been teammates with both of two given players.
 - **Chain**: get from one player to another by naming a run of teammates, each of whom played with the last. Fewest links wins.
 
