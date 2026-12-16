@@ -5,6 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Top Shelf</title>
 <meta name="claude:search" content="Top Shelf is an NHL player guessing game built on current league rosters, with six modes: unlimited classic, a daily puzzle with a shareable result grid, a three-minute rush, naming a team's top six or nine scorers at three difficulty levels, naming a player who was teammates with two others, and linking two players through a chain of teammates. Classic guesses show whether team, conference, division, position, height, age, jersey number and country match, with picture clues that are a silhouette a face or jersey crop that widens each wrong guess, or tiles of the photo that open up each wrong guess. Filters narrow answers by pool, conference, division, team, position, age and birth country. Clean, modern card layout in the style of Wordle-like sports guessing games.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="theme-color" content="#2563eb">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -18,8 +22,9 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-u
 .wrap{max-width:1120px;margin:auto;padding:0 16px}
 nav{background:var(--card);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:20}
 nav .wrap{display:flex;align-items:center;gap:12px 16px;min-height:64px;flex-wrap:wrap;padding-block:8px}
-.brand{display:flex;align-items:center;gap:10px;font:800 24px/1 Outfit,sans-serif}
-.brand svg{width:30px;height:30px}
+.brand{display:flex;align-items:center;gap:10px;font:800 24px/1 Outfit,sans-serif;letter-spacing:-.01em;color:var(--ink);text-decoration:none}
+.brand svg{width:36px;height:36px;flex:none}
+.brand:focus-visible{outline:3px solid var(--acc);outline-offset:4px;border-radius:10px}
 .tabs{display:flex;gap:4px;overflow-x:auto;flex:1;scrollbar-width:none}
 .tabs a{flex:none;color:var(--mute);text-decoration:none;font-weight:600;font-size:15px;padding:9px 14px;border-radius:10px}
 .tabs a:hover{color:var(--ink)}
@@ -153,7 +158,7 @@ footer{color:var(--mute);font-size:13px;padding:8px 16px 32px}
 </head>
 <body>
 <nav><div class="wrap">
- <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9" fill="#2563eb"/><path d="M8 22l8-12 8 12" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><circle cx="16" cy="24" r="2.5" fill="#fff"/></svg>Top Shelf</div>
+ <a class="brand" href="#classic" aria-label="Top Shelf home"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="15" fill="#2563eb"/><path d="M19.5 28h25M19.5 37h25M26 22v24M34 22v24" stroke="#fff" stroke-opacity=".25" stroke-width="1.8"/><path d="M7 51h50" stroke="#ef4444" stroke-width="3.2" stroke-linecap="round"/><path d="M14 50V15h36v35" fill="none" stroke="#fff" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="29" y="20" width="18" height="9" rx="4.5" fill="#0f1720"/><path d="M32.5 22.6h11" stroke="#64748b" stroke-width="1.6" stroke-linecap="round"/><path d="M21 45 Q 23.5 32 27.5 27" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 6"/></svg><span>Top Shelf</span></a>
  <div class="tabs" role="navigation" aria-label="Game modes">
   <a href="#classic">Classic</a><a href="#daily">Daily</a><a href="#rush">Rush</a><a href="#lineup">Lineup</a><a href="#teammates">Teammates</a><a href="#chain">Chain</a>
  </div>
